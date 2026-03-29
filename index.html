@@ -1,0 +1,141 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ignitus AI Agent</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 flex items-center justify-center min-h-screen">
+
+  <div class="w-full max-w-2xl bg-white shadow-xl rounded-xl p-4">
+
+    <h1 class="text-3xl font-bold text-center mb-4">
+      Ignitus 🔥 AI Agent
+    </h1>
+
+    <!-- CHAT -->
+    <div id="chat" class="h-96 overflow-y-auto space-y-3 p-3 bg-gray-50 rounded">
+
+      <div class="text-left">
+        <div class="inline-block bg-gray-200 px-4 py-2 rounded-lg">
+          Hello! Tell me about your budget and time 😊
+        </div>
+      </div>
+
+    </div>
+
+    <!-- INPUT -->
+    <div class="flex mt-4 gap-2">
+      <input 
+        id="userInput"
+        type="text"
+        placeholder="Type your message..."
+        class="flex-1 p-2 border rounded-lg outline-none"
+        onkeydown="handleEnter(event)"
+      />
+
+      <button onclick="processInput()" 
+        class="bg-orange-500 text-white px-4 rounded-lg">
+        Send
+      </button>
+    </div>
+
+  </div>
+
+<script>
+
+let memory = {
+  budget: null,
+  time: null
+};
+
+function addMessage(text, isUser = false) {
+  const chat = document.getElementById("chat");
+
+  const div = document.createElement("div");
+  div.className = isUser ? "text-right" : "text-left";
+
+  div.innerHTML = `
+    <div class="inline-block px-4 py-2 rounded-lg ${isUser ? 'bg-orange-500 text-white' : 'bg-gray-200'}">
+      ${text}
+    </div>
+  `;
+
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function handleEnter(e) {
+  if (e.key === "Enter") processInput();
+}
+
+function extractData(input) {
+  input = input.toLowerCase();
+
+  if (input.includes("low")) memory.budget = "low";
+  if (input.includes("medium")) memory.budget = "medium";
+  if (input.includes("high")) memory.budget = "high";
+
+  let numbers = input.match(/\d+/);
+  if (numbers) {
+    memory.time = parseInt(numbers[0]);
+  }
+}
+
+async function processInput() {
+  const inputField = document.getElementById("userInput");
+  const input = inputField.value.trim();
+
+  if (!input) return;
+
+  inputField.value = "";
+  addMessage(input, true);
+
+  extractData(input);
+
+  // 🔥 Smart conversation flow
+  if (!memory.budget && !memory.time) {
+    addMessage("I need both budget and time to help you.");
+    return;
+  }
+
+  if (!memory.budget) {
+    addMessage("Got it. What’s your budget?");
+    return;
+  }
+
+  if (!memory.time) {
+    addMessage("Great. How much time do you have?");
+    return;
+  }
+
+  addMessage("Analyzing your situation... 🤔");
+
+  try {
+    const response = await fetch("http://localhost:5000/decision", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json"
+      },
+      body: JSON.stringify({
+        constraints: memory
+      })
+    });
+
+    const data = await response.json();
+
+    addMessage(`Based on your situation, I recommend **${data.finalDecision}**.`);
+    addMessage(data.reason);
+
+  } catch (error) {
+    addMessage("Error connecting to server.");
+  }
+}
+
+</script>
+
+</body>
+</html>
